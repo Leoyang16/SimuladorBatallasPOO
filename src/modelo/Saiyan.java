@@ -16,6 +16,7 @@ public class Saiyan extends PersonajeBase {
         this.ki = ki;
     }
 
+    // Constructor sobrecargado con valores por defecto
     public Saiyan(String id, String nombre, int vida, int fuerza, int poder, int defensa, String arma, String rutaImagen) {
         this(id, nombre, vida, fuerza, poder, defensa, arma, rutaImagen, true, 50, 10, 100);
     }

@@ -6,7 +6,6 @@ public class Barbaro extends PersonajeBase {
     private int resistencia;
     private String armaAdicional;
 
-    // Constructor completo
     public Barbaro(String id, String nombre, int vida, int fuerza, int poder, int defensa,
             String arma, String rutaImagen, int estamina, int resistencia, String armaAdicional) {
         super(id, nombre, vida, fuerza, poder, defensa, arma, rutaImagen);
@@ -28,8 +27,8 @@ public class Barbaro extends PersonajeBase {
         int danoBruto = (int) ((this.fuerza * 1.75) + (this.resistencia / 4));
         String msgDano = objetivo.recibirDano(danoBruto);
 
-        return "¡" + nombre + " desata FURIA DOBLE ARMA (" + arma + " + " + armaAdicional
-                + ")! Sacrifica -" + defensaSacrificada + " de defensa para un golpe crítico brutal. " + msgDano;
+        return nombre + " desata su FURIA DE DOBLE ARMA (" + arma + " + " + armaAdicional
+                + ") Sacrifica -" + defensaSacrificada + " de defensa para un golpe crítico brutal. " + msgDano;
     }
 
     @Override

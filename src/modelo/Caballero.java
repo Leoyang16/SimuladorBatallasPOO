@@ -7,7 +7,6 @@ public class Caballero extends PersonajeBase {
     private boolean escudo;
     private String criaturaApoyo;
 
-    // Constructor completo
     public Caballero(String id, String nombre, int vida, int fuerza, int poder, int defensa,
             String arma, String rutaImagen, int armadura, int resistencia,
             boolean escudo, String criaturaApoyo) {
@@ -31,8 +30,8 @@ public class Caballero extends PersonajeBase {
         String msgDano = objetivo.recibirDano(danoBruto);
 
         String estadoEscudo = this.escudo ? "alza su escudo (+ " + bonoDef + " defensa)" : "refuerza su armadura";
-        return "¡" + nombre + " " + estadoEscudo + " y embiste montado en " + criaturaApoyo
-                + " con " + arma + "! " + msgDano;
+        return nombre + " " + estadoEscudo + " y embiste montado en " + criaturaApoyo
+                + " con " + arma + msgDano;
     }
 
     @Override

@@ -1,30 +1,35 @@
 package modelo;
 
+import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
+import persistencia.PersonajeDAO;
 
 public class GestorArenaModelo {
 
     private final List<PersonajeBase> roster = new ArrayList<>();
+    private final PersonajeDAO personajeDAO = new PersonajeDAO();
 
-    // CREATE: Valida que no haya IDs repetidos antes de agregar
-    public void agregar(PersonajeBase nuevo) throws IllegalArgumentException {
+    public GestorArenaModelo() throws SQLException {
+        // Carga inicial desde MySQL al abrir la aplicación
+        roster.addAll(personajeDAO.listarTodos());
+    }
+
+    public void agregar(PersonajeBase nuevo) throws SQLException {
         if (nuevo == null) {
             throw new IllegalArgumentException("El personaje no puede ser nulo.");
         }
         if (buscarPorId(nuevo.getId()) != null) {
             throw new IllegalArgumentException("Ya existe un combatiente registrado con el ID: " + nuevo.getId());
         }
-        // En Unidad V aquí invocarás primero: personajeDAO.insertar(nuevo);
+        personajeDAO.insertar(nuevo);
         roster.add(nuevo);
     }
 
-    // READ: Devuelve copia defensiva de la lista para poblar la JTable y los JComboBox
     public List<PersonajeBase> obtenerTodos() {
         return new ArrayList<>(roster);
     }
 
-    // READ (Individual): Busca un personaje específico por su ID
     public PersonajeBase buscarPorId(String id) {
         if (id == null) {
             return null;
@@ -37,27 +42,28 @@ public class GestorArenaModelo {
         return null;
     }
 
-    // UPDATE: Reemplaza los datos del personaje que coincida con el ID
-    public boolean actualizar(PersonajeBase actualizado) {
+    public boolean actualizar(PersonajeBase actualizado) throws SQLException {
         if (actualizado == null) {
             return false;
         }
         for (int i = 0; i < roster.size(); i++) {
             if (roster.get(i).getId().equalsIgnoreCase(actualizado.getId())) {
-                // En Unidad V aquí invocarás primero: personajeDAO.actualizar(actualizado);
-                roster.set(i, actualizado);
-                return true;
+                if (personajeDAO.actualizar(actualizado)) {
+                    roster.set(i, actualizado);
+                    return true;
+                }
             }
         }
         return false;
     }
 
-    // DELETE: Elimina usando removeIf() comparando el ID
-    public boolean eliminar(String id) {
+    public boolean eliminar(String id) throws SQLException {
         if (id == null) {
             return false;
         }
-        // En Unidad V aquí invocarás primero: personajeDAO.eliminar(id);
-        return roster.removeIf(p -> p.getId().equalsIgnoreCase(id.trim()));
+        if (personajeDAO.eliminar(id.trim())) {
+            return roster.removeIf(p -> p.getId().equalsIgnoreCase(id.trim()));
+        }
+        return false;
     }
 }

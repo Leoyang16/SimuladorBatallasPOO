@@ -7,7 +7,6 @@ public class Stand extends PersonajeBase {
     private String frase;
     private String usuario;
 
-    // Constructor completo
     public Stand(String id, String nombre, int vida, int fuerza, int poder, int defensa,
             String arma, String rutaImagen, int rango, String tipo, String frase, String usuario) {
         super(id, nombre, vida, fuerza, poder, defensa, arma, rutaImagen);
@@ -27,7 +26,7 @@ public class Stand extends PersonajeBase {
         int danoBruto = this.fuerza + (this.poder / 2) + (golpes * 4);
         String msgDano = objetivo.recibirDano(danoBruto);
 
-        return "¡" + usuario + " manifiesta a " + nombre + " (Stand " + tipo + ") gritando: \""
+        return usuario + " manifiesta a " + nombre + " (Stand " + tipo + ") gritando: ¡ \""
                 + frase + "\"! Ejecuta una ráfaga de " + golpes + " impactos veloces. " + msgDano;
     }
 

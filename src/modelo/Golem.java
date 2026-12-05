@@ -5,7 +5,6 @@ public class Golem extends PersonajeBase {
     private int resistencia;
     private String elemento;
 
-    // Constructor completo
     public Golem(String id, String nombre, int vida, int fuerza, int poder, int defensa,
             String arma, String rutaImagen, int resistencia, String elemento) {
         super(id, nombre, vida, fuerza, poder, defensa, arma, rutaImagen);
@@ -27,7 +26,7 @@ public class Golem extends PersonajeBase {
         int danoBruto = this.fuerza + (this.resistencia / 3);
         String msgDano = objetivo.recibirDano(danoBruto);
 
-        return "¡" + nombre + " (" + elemento + ") activa MITOSIS Y HIVEMIND! Regenera +"
+        return nombre + " (" + elemento + ") activa ¡MITOSIS Y HIVEMIND! Regenera +"
                 + curacion + " HP (HP: " + this.vida + "/" + this.vidaMaxima
                 + "), eleva su defensa a " + this.defensa + " y golpea con masa pétrea. " + msgDano;
     }

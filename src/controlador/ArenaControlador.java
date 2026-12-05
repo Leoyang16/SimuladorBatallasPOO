@@ -1,9 +1,12 @@
 package controlador;
 
+import jakarta.persistence.PersistenceException;
 import java.awt.GridLayout;
 import java.awt.event.*;
+import java.sql.SQLException;
 import javax.swing.*;
 import modelo.*;
+import persistencia.BatallaHibernateDAO;
 import validacion.ValidadorPersonaje;
 import vista.ArenaBatallaVista;
 
@@ -11,6 +14,7 @@ public class ArenaControlador extends MouseAdapter implements ActionListener {
 
     private final GestorArenaModelo modelo;
     private final ArenaBatallaVista vista;
+    private final BatallaHibernateDAO batallaDAO = new BatallaHibernateDAO();
     private String rutaAvatarActual = "";
     private Object[] extrasActuales = null;
     private boolean cargandoFila = false;
@@ -20,14 +24,9 @@ public class ArenaControlador extends MouseAdapter implements ActionListener {
         this.modelo = modelo;
         this.vista = vista;
         this.vista.setControlador(this, this);
-        cargarPersonajesDePrueba();
+        // Pobla la JTable y los JComboBox con lo que venga de MySQL
         this.vista.refrescarTabla(modelo.obtenerTodos());
         actualizarTarjetasArena();
-    }
-
-    private void cargarPersonajesDePrueba() {
-        modelo.agregar(new Saiyan("PER-001", "Goku", 300, 80, 90, 25, "Báculo Sagrado", "recursos/goku.png"));
-        modelo.agregar(new Golem("PER-002", "Rockt", 350, 60, 40, 45, "Puños de Roca", "recursos/golem.png"));
     }
 
     @Override
@@ -53,14 +52,14 @@ public class ArenaControlador extends MouseAdapter implements ActionListener {
                 modelo.agregar(nuevo);
                 vista.refrescarTabla(modelo.obtenerTodos());
                 limpiarEstadoFormulario();
-                JOptionPane.showMessageDialog(vista, "Combatiente registrado exitosamente.");
+                JOptionPane.showMessageDialog(vista, "Combatiente guardado en MySQL exitosamente.");
 
             } else if (fuente == vista.getBtnActualizar()) {
                 PersonajeBase actualizado = construirDesdeFormulario();
                 if (modelo.actualizar(actualizado)) {
                     vista.refrescarTabla(modelo.obtenerTodos());
                     limpiarEstadoFormulario();
-                    JOptionPane.showMessageDialog(vista, "Combatiente actualizado.");
+                    JOptionPane.showMessageDialog(vista, "Combatiente actualizado en MySQL.");
                 } else {
                     JOptionPane.showMessageDialog(vista, "No se encontró el ID para actualizar.");
                 }
@@ -73,7 +72,7 @@ public class ArenaControlador extends MouseAdapter implements ActionListener {
                 if (modelo.eliminar(id)) {
                     vista.refrescarTabla(modelo.obtenerTodos());
                     limpiarEstadoFormulario();
-                    JOptionPane.showMessageDialog(vista, "Combatiente eliminado.");
+                    JOptionPane.showMessageDialog(vista, "Combatiente eliminado de MySQL.");
                 }
 
             } else if (fuente == vista.getBtnLimpiar()) {
@@ -105,7 +104,7 @@ public class ArenaControlador extends MouseAdapter implements ActionListener {
                 actualizarTarjetasArena();
 
             } else if (fuente == vista.getBtnRegistrarBatallaBD()) {
-                JOptionPane.showMessageDialog(vista, "Listo para conectar con Hibernate en la Unidad V.");
+                registrarBatallaConHibernate();
             }
 
         } catch (NumberFormatException ex) {
@@ -114,7 +113,44 @@ public class ArenaControlador extends MouseAdapter implements ActionListener {
         } catch (IllegalArgumentException ex) {
             JOptionPane.showMessageDialog(vista, ex.getMessage(),
                     "Validación", JOptionPane.WARNING_MESSAGE);
+        } catch (SQLException ex) {
+            JOptionPane.showMessageDialog(vista, "Error SQL (JDBC): " + ex.getMessage(),
+                    "Error de Base de Datos", JOptionPane.ERROR_MESSAGE);
+        } catch (PersistenceException ex) {
+            JOptionPane.showMessageDialog(vista, "Error ORM (Hibernate): " + ex.getMessage(),
+                    "Error de Persistencia", JOptionPane.ERROR_MESSAGE);
         }
+    }
+
+    private void registrarBatallaConHibernate() {
+        PersonajeBase p1 = (PersonajeBase) vista.getCmbCombatiente1().getSelectedItem();
+        PersonajeBase p2 = (PersonajeBase) vista.getCmbCombatiente2().getSelectedItem();
+
+        if (p1 == null || p2 == null || p1 == p2) {
+            throw new IllegalArgumentException("Selecciona dos combatientes distintos antes de registrar la batalla.");
+        }
+        if (p1.estaVivo() && p2.estaVivo()) {
+            throw new IllegalArgumentException("El combate aún no termina. Uno de los combatientes debe llegar a 0 HP.");
+        }
+
+        PersonajeBase ganador = p1.estaVivo() ? p1 : p2;
+        PersonajeBase perdedor = p1.estaVivo() ? p2 : p1;
+        String resumen = "Victoria de " + ganador.getNombre() + " (" + ganador.getTipoClase()
+                + ") sobre " + perdedor.getNombre() + " (" + perdedor.getTipoClase()
+                + ") con " + ganador.getVida() + " HP restantes.";
+
+        HistorialBatalla historial = new HistorialBatalla(
+                ganador.getId(),
+                ganador.getNombre(),
+                perdedor.getNombre(),
+                turno - 1,
+                resumen
+        );
+
+        batallaDAO.registrarBatalla(historial);
+        JOptionPane.showMessageDialog(vista,
+                "¡Batalla registrada en MySQL mediante Hibernate ORM!\nGanador: " + ganador.getNombre(),
+                "Historial Guardado", JOptionPane.INFORMATION_MESSAGE);
     }
 
     private void limpiarEstadoFormulario() {
