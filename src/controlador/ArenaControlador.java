@@ -1,7 +1,8 @@
 package controlador;
 
+import java.awt.GridLayout;
 import java.awt.event.*;
-import javax.swing.JOptionPane;
+import javax.swing.*;
 import modelo.*;
 import validacion.ValidadorPersonaje;
 import vista.ArenaBatallaVista;
@@ -11,6 +12,8 @@ public class ArenaControlador extends MouseAdapter implements ActionListener {
     private final GestorArenaModelo modelo;
     private final ArenaBatallaVista vista;
     private String rutaAvatarActual = "";
+    private Object[] extrasActuales = null;
+    private boolean cargandoFila = false;
     private int turno = 1;
 
     public ArenaControlador(GestorArenaModelo modelo, ArenaBatallaVista vista) {
@@ -22,7 +25,6 @@ public class ArenaControlador extends MouseAdapter implements ActionListener {
         actualizarTarjetasArena();
     }
 
-    // Datos iniciales para probar la interfaz de inmediato
     private void cargarPersonajesDePrueba() {
         modelo.agregar(new Saiyan("PER-001", "Goku", 300, 80, 90, 25, "Báculo Sagrado", "recursos/goku.png"));
         modelo.agregar(new Golem("PER-002", "Rockt", 350, 60, 40, 45, "Puños de Roca", "recursos/golem.png"));
@@ -33,7 +35,15 @@ public class ArenaControlador extends MouseAdapter implements ActionListener {
         Object fuente = e.getSource();
 
         try {
-            if (fuente == vista.getBtnSubirAvatar()) {
+            if (fuente == vista.getCmbClase()) {
+                if (!cargandoFila) {
+                    extrasActuales = null;
+                    vista.getLblResumenExtra().setText("Por defecto");
+                }
+            } else if (fuente == vista.getBtnConfigurarClase()) {
+                abrirDialogoAtributosClase();
+
+            } else if (fuente == vista.getBtnSubirAvatar()) {
                 String ruta = vista.abrirSelectorImagen();
                 if (ruta != null && ValidadorPersonaje.esImagenValida(ruta)) {
                     this.rutaAvatarActual = ruta;
@@ -42,16 +52,14 @@ public class ArenaControlador extends MouseAdapter implements ActionListener {
                 PersonajeBase nuevo = construirDesdeFormulario();
                 modelo.agregar(nuevo);
                 vista.refrescarTabla(modelo.obtenerTodos());
-                vista.limpiarFormulario();
-                rutaAvatarActual = "";
+                limpiarEstadoFormulario();
                 JOptionPane.showMessageDialog(vista, "Combatiente registrado exitosamente.");
 
             } else if (fuente == vista.getBtnActualizar()) {
                 PersonajeBase actualizado = construirDesdeFormulario();
                 if (modelo.actualizar(actualizado)) {
                     vista.refrescarTabla(modelo.obtenerTodos());
-                    vista.limpiarFormulario();
-                    rutaAvatarActual = "";
+                    limpiarEstadoFormulario();
                     JOptionPane.showMessageDialog(vista, "Combatiente actualizado.");
                 } else {
                     JOptionPane.showMessageDialog(vista, "No se encontró el ID para actualizar.");
@@ -64,14 +72,12 @@ public class ArenaControlador extends MouseAdapter implements ActionListener {
                 }
                 if (modelo.eliminar(id)) {
                     vista.refrescarTabla(modelo.obtenerTodos());
-                    vista.limpiarFormulario();
-                    rutaAvatarActual = "";
+                    limpiarEstadoFormulario();
                     JOptionPane.showMessageDialog(vista, "Combatiente eliminado.");
                 }
 
             } else if (fuente == vista.getBtnLimpiar()) {
-                vista.limpiarFormulario();
-                rutaAvatarActual = "";
+                limpiarEstadoFormulario();
 
             } else if (fuente == vista.getCmbCombatiente1() || fuente == vista.getCmbCombatiente2()) {
                 actualizarTarjetasArena();
@@ -103,7 +109,7 @@ public class ArenaControlador extends MouseAdapter implements ActionListener {
             }
 
         } catch (NumberFormatException ex) {
-            JOptionPane.showMessageDialog(vista, "Error numérico: Verifica que Vida, Fuerza, Poder y Defensa no estén vacíos.",
+            JOptionPane.showMessageDialog(vista, "Error numérico: Verifica que todos los campos numéricos sean enteros válidos.",
                     "Error de Formato", JOptionPane.ERROR_MESSAGE);
         } catch (IllegalArgumentException ex) {
             JOptionPane.showMessageDialog(vista, ex.getMessage(),
@@ -111,7 +117,175 @@ public class ArenaControlador extends MouseAdapter implements ActionListener {
         }
     }
 
-    // Al hacer clic en una fila de la tabla, carga los datos al formulario
+    private void limpiarEstadoFormulario() {
+        vista.limpiarFormulario();
+        rutaAvatarActual = "";
+        extrasActuales = null;
+    }
+
+    private void abrirDialogoAtributosClase() {
+        String clase = vista.getClaseSeleccionada();
+        JPanel panel = new JPanel(new GridLayout(0, 2, 6, 6));
+
+        JTextField c1 = new JTextField();
+        JTextField c2 = new JTextField();
+        JTextField c3 = new JTextField();
+        JTextField c4 = new JTextField();
+        JCheckBox chk = new JCheckBox("Sí / Activado", true);
+
+        switch (clase) {
+            case "Orco":
+                c1.setText(extrasActuales != null ? extrasActuales[0].toString() : "4");
+                c2.setText(extrasActuales != null ? extrasActuales[1].toString() : "Grande");
+                c3.setText(extrasActuales != null ? extrasActuales[2].toString() : "Verde");
+                c4.setText(extrasActuales != null ? extrasActuales[3].toString() : "Hombreras de hierro");
+                panel.add(new JLabel("Colmillos (int):"));
+                panel.add(c1);
+                panel.add(new JLabel("Tamaño:"));
+                panel.add(c2);
+                panel.add(new JLabel("Color:"));
+                panel.add(c3);
+                panel.add(new JLabel("Aditamento:"));
+                panel.add(c4);
+                break;
+            case "Ninfa":
+                c1.setText(extrasActuales != null ? extrasActuales[0].toString() : "Agua");
+                c2.setText(extrasActuales != null ? extrasActuales[1].toString() : "25");
+                c3.setText(extrasActuales != null ? extrasActuales[2].toString() : "100");
+                panel.add(new JLabel("Elemento:"));
+                panel.add(c1);
+                panel.add(new JLabel("Nivel Seducción (int):"));
+                panel.add(c2);
+                panel.add(new JLabel("Experiencia (int):"));
+                panel.add(c3);
+                break;
+            case "Polinene":
+                c1.setText(extrasActuales != null ? extrasActuales[0].toString() : "50");
+                c2.setText(extrasActuales != null ? extrasActuales[1].toString() : "80");
+                chk.setSelected(extrasActuales != null ? (boolean) extrasActuales[2] : true);
+                panel.add(new JLabel("Polimonedas (int):"));
+                panel.add(c1);
+                panel.add(new JLabel("Inteligencia (int):"));
+                panel.add(c2);
+                panel.add(new JLabel("¿Tamear Burrito?:"));
+                panel.add(chk);
+                break;
+            case "Arquero":
+                c1.setText(extrasActuales != null ? extrasActuales[0].toString() : "30");
+                c2.setText(extrasActuales != null ? extrasActuales[1].toString() : "Flecha");
+                panel.add(new JLabel("Rango metros (int):"));
+                panel.add(c1);
+                panel.add(new JLabel("Munición:"));
+                panel.add(c2);
+                break;
+            case "Bardo":
+                c1.setText(extrasActuales != null ? extrasActuales[0].toString() : "30");
+                panel.add(new JLabel("Inspiración (int):"));
+                panel.add(c1);
+                break;
+            case "Golem":
+                c1.setText(extrasActuales != null ? extrasActuales[0].toString() : "90");
+                c2.setText(extrasActuales != null ? extrasActuales[1].toString() : "Tierra");
+                panel.add(new JLabel("Resistencia (int):"));
+                panel.add(c1);
+                panel.add(new JLabel("Elemento:"));
+                panel.add(c2);
+                break;
+            case "Saiyan":
+                chk.setSelected(extrasActuales != null ? (boolean) extrasActuales[0] : true);
+                c1.setText(extrasActuales != null ? extrasActuales[1].toString() : "50");
+                c2.setText(extrasActuales != null ? extrasActuales[2].toString() : "10");
+                c3.setText(extrasActuales != null ? extrasActuales[3].toString() : "100");
+                panel.add(new JLabel("¿Tiene Cola?:"));
+                panel.add(chk);
+                panel.add(new JLabel("Células Z (int):"));
+                panel.add(c1);
+                panel.add(new JLabel("Zenkai (int):"));
+                panel.add(c2);
+                panel.add(new JLabel("Ki Inicial (int):"));
+                panel.add(c3);
+                break;
+            case "Caballero":
+                c1.setText(extrasActuales != null ? extrasActuales[0].toString() : "60");
+                c2.setText(extrasActuales != null ? extrasActuales[1].toString() : "50");
+                chk.setSelected(extrasActuales != null ? (boolean) extrasActuales[2] : true);
+                c3.setText(extrasActuales != null ? extrasActuales[3].toString() : "Corcel Blindado");
+                panel.add(new JLabel("Armadura (int):"));
+                panel.add(c1);
+                panel.add(new JLabel("Resistencia (int):"));
+                panel.add(c2);
+                panel.add(new JLabel("¿Porta Escudo?:"));
+                panel.add(chk);
+                panel.add(new JLabel("Criatura de Apoyo:"));
+                panel.add(c3);
+                break;
+            case "Barbaro":
+                c1.setText(extrasActuales != null ? extrasActuales[0].toString() : "100");
+                c2.setText(extrasActuales != null ? extrasActuales[1].toString() : "60");
+                c3.setText(extrasActuales != null ? extrasActuales[2].toString() : "Hacha Secundaria");
+                panel.add(new JLabel("Estamina (int):"));
+                panel.add(c1);
+                panel.add(new JLabel("Resistencia (int):"));
+                panel.add(c2);
+                panel.add(new JLabel("Arma Adicional:"));
+                panel.add(c3);
+                break;
+            case "Stand":
+                c1.setText(extrasActuales != null ? extrasActuales[0].toString() : "10");
+                c2.setText(extrasActuales != null ? extrasActuales[1].toString() : "Corto Alcance");
+                c3.setText(extrasActuales != null ? extrasActuales[2].toString() : "¡ORA ORA ORA!");
+                c4.setText(extrasActuales != null ? extrasActuales[3].toString() : "Jotaro");
+                panel.add(new JLabel("Rango (int):"));
+                panel.add(c1);
+                panel.add(new JLabel("Tipo Stand:"));
+                panel.add(c2);
+                panel.add(new JLabel("Grito / Frase:"));
+                panel.add(c3);
+                panel.add(new JLabel("Usuario:"));
+                panel.add(c4);
+                break;
+        }
+
+        int res = JOptionPane.showConfirmDialog(vista, panel, "Atributos de " + clase,
+                JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
+
+        if (res == JOptionPane.OK_OPTION) {
+            switch (clase) {
+                case "Orco":
+                    extrasActuales = new Object[]{Integer.parseInt(c1.getText().trim()), c2.getText().trim(), c3.getText().trim(), c4.getText().trim()};
+                    break;
+                case "Ninfa":
+                    extrasActuales = new Object[]{c1.getText().trim(), Integer.parseInt(c2.getText().trim()), Integer.parseInt(c3.getText().trim())};
+                    break;
+                case "Polinene":
+                    extrasActuales = new Object[]{Integer.parseInt(c1.getText().trim()), Integer.parseInt(c2.getText().trim()), chk.isSelected()};
+                    break;
+                case "Arquero":
+                    extrasActuales = new Object[]{Integer.parseInt(c1.getText().trim()), c2.getText().trim()};
+                    break;
+                case "Bardo":
+                    extrasActuales = new Object[]{Integer.parseInt(c1.getText().trim())};
+                    break;
+                case "Golem":
+                    extrasActuales = new Object[]{Integer.parseInt(c1.getText().trim()), c2.getText().trim()};
+                    break;
+                case "Saiyan":
+                    extrasActuales = new Object[]{chk.isSelected(), Integer.parseInt(c1.getText().trim()), Integer.parseInt(c2.getText().trim()), Integer.parseInt(c3.getText().trim())};
+                    break;
+                case "Caballero":
+                    extrasActuales = new Object[]{Integer.parseInt(c1.getText().trim()), Integer.parseInt(c2.getText().trim()), chk.isSelected(), c3.getText().trim()};
+                    break;
+                case "Barbaro":
+                    extrasActuales = new Object[]{Integer.parseInt(c1.getText().trim()), Integer.parseInt(c2.getText().trim()), c3.getText().trim()};
+                    break;
+                case "Stand":
+                    extrasActuales = new Object[]{Integer.parseInt(c1.getText().trim()), c2.getText().trim(), c3.getText().trim(), c4.getText().trim()};
+                    break;
+            }
+            vista.getLblResumenExtra().setText("Personalizado ✓");
+        }
+    }
+
     @Override
     public void mouseClicked(MouseEvent e) {
         int fila = vista.getTablaPersonajes().getSelectedRow();
@@ -119,6 +293,7 @@ public class ArenaControlador extends MouseAdapter implements ActionListener {
             String id = vista.getTablaPersonajes().getValueAt(fila, 0).toString();
             PersonajeBase p = modelo.buscarPorId(id);
             if (p != null) {
+                cargandoFila = true;
                 vista.getTxtId().setText(p.getId());
                 vista.getTxtId().setEditable(false);
                 vista.getTxtNombre().setText(p.getNombre());
@@ -128,10 +303,56 @@ public class ArenaControlador extends MouseAdapter implements ActionListener {
                 vista.getTxtDefensa().setText(String.valueOf(p.getDefensa()));
                 vista.getTxtArma().setText(p.getArma());
                 vista.getCmbClase().setSelectedItem(p.getTipoClase());
+                this.extrasActuales = extraerArregloExtras(p);
+                vista.getLblResumenExtra().setText(p.serializarAtributosExtra());
                 this.rutaAvatarActual = p.getRutaImagen();
                 vista.mostrarAvatarEnLabel(vista.getLblPreviewAvatar(), this.rutaAvatarActual);
+                cargandoFila = false;
             }
         }
+    }
+
+    private Object[] extraerArregloExtras(PersonajeBase p) {
+        if (p instanceof Orco) {
+            Orco o = (Orco) p;
+            return new Object[]{o.getColmillos(), o.getTamano(), o.getColor(), o.getAditamento()};
+        }
+        if (p instanceof Ninfa) {
+            Ninfa n = (Ninfa) p;
+            return new Object[]{n.getElemento(), n.getNivelSeduccion(), n.getExperiencia()};
+        }
+        if (p instanceof Polinene) {
+            Polinene po = (Polinene) p;
+            return new Object[]{po.getCantidadPolimonedas(), po.getInteligencia(), po.isTamear()};
+        }
+        if (p instanceof Arquero) {
+            Arquero a = (Arquero) p;
+            return new Object[]{a.getRango(), a.getMunicion()};
+        }
+        if (p instanceof Bardo) {
+            return new Object[]{((Bardo) p).getInspiracion()};
+        }
+        if (p instanceof Golem) {
+            Golem g = (Golem) p;
+            return new Object[]{g.getResistencia(), g.getElemento()};
+        }
+        if (p instanceof Saiyan) {
+            Saiyan s = (Saiyan) p;
+            return new Object[]{s.isCola(), s.getCelulasZ(), s.getZenkai(), s.getKi()};
+        }
+        if (p instanceof Caballero) {
+            Caballero c = (Caballero) p;
+            return new Object[]{c.getArmadura(), c.getResistencia(), c.isEscudo(), c.getCriaturaApoyo()};
+        }
+        if (p instanceof Barbaro) {
+            Barbaro b = (Barbaro) p;
+            return new Object[]{b.getEstamina(), b.getResistencia(), b.getArmaAdicional()};
+        }
+        if (p instanceof Stand) {
+            Stand st = (Stand) p;
+            return new Object[]{st.getRango(), st.getTipo(), st.getFrase(), st.getUsuario()};
+        }
+        return null;
     }
 
     private PersonajeBase construirDesdeFormulario() {
@@ -151,25 +372,55 @@ public class ArenaControlador extends MouseAdapter implements ActionListener {
             int vida, int fuerza, int poder, int defensa, String arma) {
         switch (clase) {
             case "Orco":
-                return new Orco(id, nombre, vida, fuerza, poder, defensa, arma, rutaAvatarActual);
+                return (extrasActuales != null)
+                        ? new Orco(id, nombre, vida, fuerza, poder, defensa, arma, rutaAvatarActual,
+                                (int) extrasActuales[0], (String) extrasActuales[1], (String) extrasActuales[2], (String) extrasActuales[3])
+                        : new Orco(id, nombre, vida, fuerza, poder, defensa, arma, rutaAvatarActual);
             case "Ninfa":
-                return new Ninfa(id, nombre, vida, fuerza, poder, defensa, arma, rutaAvatarActual);
+                return (extrasActuales != null)
+                        ? new Ninfa(id, nombre, vida, fuerza, poder, defensa, arma, rutaAvatarActual,
+                                (String) extrasActuales[0], (int) extrasActuales[1], (int) extrasActuales[2])
+                        : new Ninfa(id, nombre, vida, fuerza, poder, defensa, arma, rutaAvatarActual);
             case "Polinene":
-                return new Polinene(id, nombre, vida, fuerza, poder, defensa, arma, rutaAvatarActual);
+                return (extrasActuales != null)
+                        ? new Polinene(id, nombre, vida, fuerza, poder, defensa, arma, rutaAvatarActual,
+                                (int) extrasActuales[0], (int) extrasActuales[1], (boolean) extrasActuales[2])
+                        : new Polinene(id, nombre, vida, fuerza, poder, defensa, arma, rutaAvatarActual);
             case "Arquero":
-                return new Arquero(id, nombre, vida, fuerza, poder, defensa, arma, rutaAvatarActual);
+                return (extrasActuales != null)
+                        ? new Arquero(id, nombre, vida, fuerza, poder, defensa, arma, rutaAvatarActual,
+                                (int) extrasActuales[0], (String) extrasActuales[1])
+                        : new Arquero(id, nombre, vida, fuerza, poder, defensa, arma, rutaAvatarActual);
             case "Bardo":
-                return new Bardo(id, nombre, vida, fuerza, poder, defensa, arma, rutaAvatarActual);
+                return (extrasActuales != null)
+                        ? new Bardo(id, nombre, vida, fuerza, poder, defensa, arma, rutaAvatarActual,
+                                (int) extrasActuales[0])
+                        : new Bardo(id, nombre, vida, fuerza, poder, defensa, arma, rutaAvatarActual);
             case "Golem":
-                return new Golem(id, nombre, vida, fuerza, poder, defensa, arma, rutaAvatarActual);
+                return (extrasActuales != null)
+                        ? new Golem(id, nombre, vida, fuerza, poder, defensa, arma, rutaAvatarActual,
+                                (int) extrasActuales[0], (String) extrasActuales[1])
+                        : new Golem(id, nombre, vida, fuerza, poder, defensa, arma, rutaAvatarActual);
             case "Saiyan":
-                return new Saiyan(id, nombre, vida, fuerza, poder, defensa, arma, rutaAvatarActual);
+                return (extrasActuales != null)
+                        ? new Saiyan(id, nombre, vida, fuerza, poder, defensa, arma, rutaAvatarActual,
+                                (boolean) extrasActuales[0], (int) extrasActuales[1], (int) extrasActuales[2], (int) extrasActuales[3])
+                        : new Saiyan(id, nombre, vida, fuerza, poder, defensa, arma, rutaAvatarActual);
             case "Caballero":
-                return new Caballero(id, nombre, vida, fuerza, poder, defensa, arma, rutaAvatarActual);
+                return (extrasActuales != null)
+                        ? new Caballero(id, nombre, vida, fuerza, poder, defensa, arma, rutaAvatarActual,
+                                (int) extrasActuales[0], (int) extrasActuales[1], (boolean) extrasActuales[2], (String) extrasActuales[3])
+                        : new Caballero(id, nombre, vida, fuerza, poder, defensa, arma, rutaAvatarActual);
             case "Barbaro":
-                return new Barbaro(id, nombre, vida, fuerza, poder, defensa, arma, rutaAvatarActual);
+                return (extrasActuales != null)
+                        ? new Barbaro(id, nombre, vida, fuerza, poder, defensa, arma, rutaAvatarActual,
+                                (int) extrasActuales[0], (int) extrasActuales[1], (String) extrasActuales[2])
+                        : new Barbaro(id, nombre, vida, fuerza, poder, defensa, arma, rutaAvatarActual);
             case "Stand":
-                return new Stand(id, nombre, vida, fuerza, poder, defensa, arma, rutaAvatarActual);
+                return (extrasActuales != null)
+                        ? new Stand(id, nombre, vida, fuerza, poder, defensa, arma, rutaAvatarActual,
+                                (int) extrasActuales[0], (String) extrasActuales[1], (String) extrasActuales[2], (String) extrasActuales[3])
+                        : new Stand(id, nombre, vida, fuerza, poder, defensa, arma, rutaAvatarActual);
             default:
                 throw new IllegalArgumentException("Clase no reconocida: " + clase);
         }

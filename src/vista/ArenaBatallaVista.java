@@ -15,8 +15,8 @@ public class ArenaBatallaVista extends JFrame {
     // Componentes Pestaña 1: CRUD
     private JTextField txtId, txtNombre, txtVida, txtFuerza, txtPoder, txtDefensa, txtArma;
     private JComboBox<String> cmbClase;
-    private JLabel lblPreviewAvatar;
-    private JButton btnSubirAvatar, btnGuardar, btnActualizar, btnEliminar, btnLimpiar;
+    private JButton btnConfigurarClase, btnSubirAvatar, btnGuardar, btnActualizar, btnEliminar, btnLimpiar;
+    private JLabel lblResumenExtra, lblPreviewAvatar;
     private JTable tablaPersonajes;
     private DefaultTableModel modeloTabla;
 
@@ -30,7 +30,7 @@ public class ArenaBatallaVista extends JFrame {
 
     public ArenaBatallaVista() {
         setTitle("Arena de Batalla POO - UPIICSA");
-        setSize(980, 660);
+        setSize(1060, 680);
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setLocationRelativeTo(null);
 
@@ -48,7 +48,7 @@ public class ArenaBatallaVista extends JFrame {
         // --- IZQUIERDA: FORMULARIO ---
         JPanel panelForm = new JPanel(new GridBagLayout());
         panelForm.setBorder(new TitledBorder("Registro de Combatientes"));
-        panelForm.setPreferredSize(new Dimension(410, 580));
+        panelForm.setPreferredSize(new Dimension(435, 600));
         GridBagConstraints gbc = new GridBagConstraints();
         gbc.insets = new Insets(4, 5, 4, 5);
         gbc.fill = GridBagConstraints.HORIZONTAL;
@@ -61,7 +61,6 @@ public class ArenaBatallaVista extends JFrame {
         txtDefensa = new JTextField(15);
         txtArma = new JTextField(15);
 
-        // Restricción preventiva (solo números en estadísticas)
         restringirSoloNumeros(txtVida);
         restringirSoloNumeros(txtFuerza);
         restringirSoloNumeros(txtPoder);
@@ -70,22 +69,31 @@ public class ArenaBatallaVista extends JFrame {
         String[] clases = {"Orco", "Ninfa", "Polinene", "Arquero", "Bardo",
             "Golem", "Saiyan", "Caballero", "Barbaro", "Stand"};
         cmbClase = new JComboBox<>(clases);
+        btnConfigurarClase = new JButton("Configurar Extras...");
+        lblResumenExtra = new JLabel("Por defecto");
+        lblResumenExtra.setForeground(new Color(70, 70, 70));
 
-        agregarCampo(panelForm, gbc, 0, "ID (PER-000):", txtId);
-        agregarCampo(panelForm, gbc, 1, "Nombre:", txtNombre);
-        agregarCampo(panelForm, gbc, 2, "Vida (50-1000):", txtVida);
-        agregarCampo(panelForm, gbc, 3, "Fuerza (10-250):", txtFuerza);
-        agregarCampo(panelForm, gbc, 4, "Poder (10-250):", txtPoder);
-        agregarCampo(panelForm, gbc, 5, "Defensa (0-150):", txtDefensa);
-        agregarCampo(panelForm, gbc, 6, "Arma de Combate:", txtArma);
-        agregarCampo(panelForm, gbc, 7, "Clase:", cmbClase);
+        JPanel panelClase = new JPanel(new BorderLayout(5, 0));
+        panelClase.add(cmbClase, BorderLayout.CENTER);
+        panelClase.add(btnConfigurarClase, BorderLayout.EAST);
+
+        agregarCampo(panelForm, gbc, 0, new JLabel("ID (PER-000):"), txtId);
+        agregarCampo(panelForm, gbc, 1, new JLabel("Nombre:"), txtNombre);
+        agregarCampo(panelForm, gbc, 2, new JLabel("Vida (50-1000):"), txtVida);
+        agregarCampo(panelForm, gbc, 3, new JLabel("Fuerza (10-250):"), txtFuerza);
+        agregarCampo(panelForm, gbc, 4, new JLabel("Poder (10-250):"), txtPoder);
+        agregarCampo(panelForm, gbc, 5, new JLabel("Defensa (0-150):"), txtDefensa);
+        agregarCampo(panelForm, gbc, 6, new JLabel("Arma de Combate:"), txtArma);
+        agregarCampo(panelForm, gbc, 7, new JLabel("Clase:"), panelClase);
+        agregarCampo(panelForm, gbc, 8, new JLabel("Atributos Clase:"), lblResumenExtra);
 
         // Sección Avatar
         gbc.gridx = 0;
-        gbc.gridy = 8;
+        gbc.gridy = 9;
+        gbc.weightx = 0.35;
         panelForm.add(new JLabel("Avatar:"), gbc);
 
-        JPanel panelAvatar = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        JPanel panelAvatar = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
         lblPreviewAvatar = new JLabel("Sin imagen", SwingConstants.CENTER);
         lblPreviewAvatar.setPreferredSize(new Dimension(90, 90));
         lblPreviewAvatar.setBorder(BorderFactory.createLineBorder(Color.GRAY));
@@ -96,7 +104,8 @@ public class ArenaBatallaVista extends JFrame {
         panelAvatar.add(btnSubirAvatar);
 
         gbc.gridx = 1;
-        gbc.gridy = 8;
+        gbc.gridy = 9;
+        gbc.weightx = 0.65;
         panelForm.add(panelAvatar, gbc);
 
         // Botones CRUD
@@ -112,17 +121,17 @@ public class ArenaBatallaVista extends JFrame {
         panelBotones.add(btnLimpiar);
 
         gbc.gridx = 0;
-        gbc.gridy = 9;
+        gbc.gridy = 10;
         gbc.gridwidth = 2;
         gbc.insets = new Insets(12, 5, 5, 5);
         panelForm.add(panelBotones, gbc);
 
         // --- DERECHA: TABLA ---
-        String[] columnas = {"ID", "Nombre", "Clase", "Vida", "Fuerza", "Poder", "Defensa", "Arma", "Ruta Imagen"};
+        String[] columnas = {"ID", "Nombre", "Clase", "Vida", "Fuerza", "Poder", "Defensa", "Arma", "Extras", "Ruta Imagen"};
         modeloTabla = new DefaultTableModel(columnas, 0) {
             @Override
             public boolean isCellEditable(int row, int column) {
-                return false; // Evita edición directa en celdas
+                return false;
             }
         };
         tablaPersonajes = new JTable(modeloTabla);
@@ -139,13 +148,11 @@ public class ArenaBatallaVista extends JFrame {
         JPanel panelArena = new JPanel(new BorderLayout(10, 10));
         panelArena.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
 
-        // --- SUPERIOR: SELECTORES Y TARJETAS DE COMBATE ---
         JPanel panelRing = new JPanel(new GridLayout(1, 2, 20, 10));
 
-        // Tarjeta Combatiente 1
         cmbCombatiente1 = new JComboBox<>();
         lblAvatar1 = new JLabel("P1", SwingConstants.CENTER);
-        lblAvatar1.setPreferredSize(new Dimension(120, 120));
+        lblAvatar1.setPreferredSize(new Dimension(110, 110));
         lblAvatar1.setBorder(BorderFactory.createLineBorder(Color.DARK_GRAY));
         barraVida1 = new JProgressBar(0, 100);
         barraVida1.setStringPainted(true);
@@ -156,10 +163,9 @@ public class ArenaBatallaVista extends JFrame {
 
         JPanel card1 = construirTarjetaCombatiente("Combatiente 1", cmbCombatiente1, lblAvatar1, barraVida1, lblStats1, btnAtacar1, btnEspecial1);
 
-        // Tarjeta Combatiente 2
         cmbCombatiente2 = new JComboBox<>();
         lblAvatar2 = new JLabel("P2", SwingConstants.CENTER);
-        lblAvatar2.setPreferredSize(new Dimension(120, 120));
+        lblAvatar2.setPreferredSize(new Dimension(110, 110));
         lblAvatar2.setBorder(BorderFactory.createLineBorder(Color.DARK_GRAY));
         barraVida2 = new JProgressBar(0, 100);
         barraVida2.setStringPainted(true);
@@ -173,14 +179,12 @@ public class ArenaBatallaVista extends JFrame {
         panelRing.add(card1);
         panelRing.add(card2);
 
-        // --- CENTRO: BITÁCORA ---
         txtBitacora = new JTextArea(11, 50);
         txtBitacora.setEditable(false);
         txtBitacora.setFont(new Font("Monospaced", Font.PLAIN, 13));
         JScrollPane scrollBitacora = new JScrollPane(txtBitacora);
         scrollBitacora.setBorder(new TitledBorder("Bitácora del Combate (Registro en Tiempo Real)"));
 
-        // --- INFERIOR: CONTROLES DE BATALLA ---
         JPanel panelSur = new JPanel(new FlowLayout(FlowLayout.CENTER, 15, 5));
         btnReiniciarCombate = new JButton("Reiniciar Combate");
         btnRegistrarBatallaBD = crearBotonColor("Registrar Batalla en BD", new Color(35, 150, 55));
@@ -197,7 +201,6 @@ public class ArenaBatallaVista extends JFrame {
             JLabel avatar, JProgressBar barra, JLabel stats, JButton btnAtk, JButton btnEsp) {
         JPanel panel = new JPanel(new BorderLayout(8, 8));
         panel.setBorder(new TitledBorder(titulo));
-
         panel.add(combo, BorderLayout.NORTH);
 
         JPanel centro = new JPanel(new BorderLayout(8, 8));
@@ -207,25 +210,23 @@ public class ArenaBatallaVista extends JFrame {
         info.add(barra);
         info.add(stats);
         centro.add(info, BorderLayout.CENTER);
-
         panel.add(centro, BorderLayout.CENTER);
 
         JPanel botones = new JPanel(new GridLayout(1, 2, 8, 5));
         botones.add(btnAtk);
         botones.add(btnEsp);
         panel.add(botones, BorderLayout.SOUTH);
-
         return panel;
     }
 
-    private void agregarCampo(JPanel panel, GridBagConstraints gbc, int fila, String etiqueta, JComponent campo) {
+    private void agregarCampo(JPanel panel, GridBagConstraints gbc, int fila, JLabel etiqueta, JComponent campo) {
         gbc.gridx = 0;
         gbc.gridy = fila;
-        gbc.weightx = 0.35;
-        panel.add(new JLabel(etiqueta), gbc);
+        gbc.weightx = 0.34;
+        panel.add(etiqueta, gbc);
         gbc.gridx = 1;
         gbc.gridy = fila;
-        gbc.weightx = 0.65;
+        gbc.weightx = 0.66;
         panel.add(campo, gbc);
     }
 
@@ -237,7 +238,6 @@ public class ArenaBatallaVista extends JFrame {
         return btn;
     }
 
-    // --- MÉTODOS UTILITARIOS DE VISTA ---
     public String abrirSelectorImagen() {
         JFileChooser chooser = new JFileChooser(new File("recursos"));
         chooser.setFileFilter(new FileNameExtensionFilter("Imágenes (PNG, JPG)", "png", "jpg", "jpeg"));
@@ -262,7 +262,7 @@ public class ArenaBatallaVista extends JFrame {
             return;
         }
         ImageIcon icono = new ImageIcon(rutaImagen);
-        Image escalada = icono.getImage().getScaledInstance(110, 110, Image.SCALE_SMOOTH);
+        Image escalada = icono.getImage().getScaledInstance(90, 90, Image.SCALE_SMOOTH);
         destino.setText("");
         destino.setIcon(new ImageIcon(escalada));
     }
@@ -286,7 +286,8 @@ public class ArenaBatallaVista extends JFrame {
         for (PersonajeBase p : lista) {
             Object[] fila = {
                 p.getId(), p.getNombre(), p.getTipoClase(), p.getVida(),
-                p.getFuerza(), p.getPoder(), p.getDefensa(), p.getArma(), p.getRutaImagen()
+                p.getFuerza(), p.getPoder(), p.getDefensa(), p.getArma(),
+                p.serializarAtributosExtra(), p.getRutaImagen()
             };
             modeloTabla.addRow(fila);
             cmbCombatiente1.addItem(p);
@@ -304,10 +305,13 @@ public class ArenaBatallaVista extends JFrame {
         txtDefensa.setText("");
         txtArma.setText("");
         cmbClase.setSelectedIndex(0);
+        lblResumenExtra.setText("Por defecto");
         mostrarAvatarEnLabel(lblPreviewAvatar, null);
     }
 
     public void setControlador(ActionListener listener, MouseListener mouseListener) {
+        cmbClase.addActionListener(listener);
+        btnConfigurarClase.addActionListener(listener);
         btnSubirAvatar.addActionListener(listener);
         btnGuardar.addActionListener(listener);
         btnActualizar.addActionListener(listener);
@@ -326,7 +330,7 @@ public class ArenaBatallaVista extends JFrame {
         tablaPersonajes.addMouseListener(mouseListener);
     }
 
-    // --- GETTERS PARA EL CONTROLADOR ---
+    // --- GETTERS ---
     public JTextField getTxtId() {
         return txtId;
     }
@@ -361,6 +365,14 @@ public class ArenaBatallaVista extends JFrame {
 
     public JComboBox<String> getCmbClase() {
         return cmbClase;
+    }
+
+    public JButton getBtnConfigurarClase() {
+        return btnConfigurarClase;
+    }
+
+    public JLabel getLblResumenExtra() {
+        return lblResumenExtra;
     }
 
     public JLabel getLblPreviewAvatar() {
