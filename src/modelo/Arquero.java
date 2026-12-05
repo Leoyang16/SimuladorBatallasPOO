@@ -38,7 +38,7 @@ public class Arquero extends PersonajeBase {
 
     @Override
     public String serializarAtributosExtra() {
-        return rango + ";" + municion + ";";
+        return rango + ";" + municion;
     }
 
     //Getters y Setters
